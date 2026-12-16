@@ -1,0 +1,54 @@
+{
+  "arquivos": [
+    {
+      "caminho": "src/auth/token.go",
+      "linguagem": "Go",
+      "conteudo": "package auth\n\nimport \"time\"\n\n// Token é a credencial de sessão.\ntype Token struct {\n\tValor    string\n\tExpiraEm time.Time\n}\n\n// ValidarToken confere assinatura e validade do token.\nfunc ValidarToken(t Token, agora time.Time) bool {\n\tif t.Valor == \"\" {\n\t\treturn false\n\t}\n\tif agora.After(t.ExpiraEm) {\n\t\treturn false // token expirado\n\t}\n\treturn assinaturaConfere(t.Valor)\n}\n\nfunc assinaturaConfere(valor string) bool { return len(valor) \u003e 8 }\n"
+    },
+    {
+      "caminho": "src/auth/sessao.go",
+      "linguagem": "Go",
+      "conteudo": "package auth\n\nimport \"time\"\n\n// AbrirSessao valida o token e guarda a sessão no cache.\nfunc AbrirSessao(t Token) bool {\n\tif !ValidarToken(t, time.Now()) {\n\t\treturn false\n\t}\n\tGuardarNoCache(\"sessao:\"+t.Valor, true)\n\treturn ValidarToken(t, time.Now())\n}\n"
+    },
+    {
+      "caminho": "src/cache/cache.go",
+      "linguagem": "Go",
+      "conteudo": "package cache\n\n// Cache guarda valores em memória com expiração.\ntype Cache struct {\n\titens map[string]any\n}\n\n// GuardarNoCache grava um valor; token de sessão também passa por aqui.\nfunc GuardarNoCache(chave string, valor any) {\n\t_ = chave\n\t_ = valor\n}\n\n// BuscarNoCache lê um valor do cache.\nfunc BuscarNoCache(chave string) (any, bool) { return nil, false }\n"
+    },
+    {
+      "caminho": "web/login.ts",
+      "linguagem": "TypeScript",
+      "conteudo": "// Tela de login: valida o token antes de entrar.\nexport function validarToken(token: string): boolean {\n  if (!token) return false;\n  const expirado = decodificar(token).exp \u003c Date.now();\n  if (expirado) {\n    mostrarAviso(\"token expirado, entre de novo\");\n    return false;\n  }\n  return true;\n}\n\nfunction decodificar(token: string) { return JSON.parse(atob(token)); }\n"
+    },
+    {
+      "caminho": "web/sessao.ts",
+      "linguagem": "TypeScript",
+      "conteudo": "import { validarToken } from \"./login\";\n\nexport function sessaoAtiva(): boolean {\n  const token = localStorage.getItem(\"token\") ?? \"\";\n  return validarToken(token);\n}\n"
+    },
+    {
+      "caminho": "api/autenticacao.py",
+      "linguagem": "Python",
+      "conteudo": "\"\"\"Autenticação da API.\"\"\"\n\n\ndef validar_token(token: str) -\u003e bool:\n    \"\"\"Confere se o token é válido e não está expirado.\"\"\"\n    if not token:\n        return False\n    if token_expirado(token):\n        return False\n    return True\n\n\ndef token_expirado(token: str) -\u003e bool:\n    return False\n"
+    },
+    {
+      "caminho": "api/cache.py",
+      "linguagem": "Python",
+      "conteudo": "\"\"\"Cache simples em memória.\"\"\"\n\n_cache = {}\n\n\ndef guardar_no_cache(chave, valor):\n    _cache[chave] = valor\n\n\ndef buscar_no_cache(chave):\n    return _cache.get(chave)\n"
+    },
+    {
+      "caminho": "src/pagamentos/fatura.go",
+      "linguagem": "Go",
+      "conteudo": "package pagamentos\n\n// Fatura é a cobrança mensal do cliente.\ntype Fatura struct {\n\tValorCentavos int\n\tPaga          bool\n}\n\n// EmitirFatura cria a fatura do mês.\nfunc EmitirFatura(valor int) Fatura {\n\treturn Fatura{ValorCentavos: valor}\n}\n"
+    },
+    {
+      "caminho": "tests/token_test.go",
+      "linguagem": "Go",
+      "conteudo": "package auth\n\nimport \"testing\"\n\nfunc TestValidarTokenExpirado(t *testing.T) {\n\tif ValidarToken(Token{}, agoraFixo()) {\n\t\tt.Fatal(\"token vazio não pode validar\")\n\t}\n}\n"
+    },
+    {
+      "caminho": "docs/guia.md",
+      "linguagem": "Markdown",
+      "conteudo": "# Guia de autenticação\n\nPara entrar, o cliente envia o token; o servidor deve validar token\ne sessão antes de responder. Token expirado recebe 401.\nVeja também o cache de sessão para não validar a cada pedido.\n"
+    }
+  ]
+}
